@@ -20,15 +20,19 @@ For anyone who has to serve a vision-language model: this project measures what 
 - **Fine-tuning brought almost no improvement (+0.56 pp; +0.16 pp on the human split):** after QLoRA fine-tuning on 15,000 examples, the same 2,500 questions go from 84.68% to 85.24%.
 - All four weight formats (LoRA / Merged 16-bit / AWQ / GGUF) are public; the numbers in the tables on this page are checked against the result files in `assets/` by `scripts/verify_claims.py`, which CI runs every time.
 
-**Links:** [Live showcase (Hugging Face Space, with a one-click Colab A100 notebook)](https://huggingface.co/spaces/steven0226/qwen3vl-chartqa-demo) · [AWQ weights](https://huggingface.co/steven0226/qwen3vl-8b-chartqa-awq) · other weights under [Model artifacts](#model-artifacts)
+[Static results on Hugging Face Spaces](https://huggingface.co/spaces/steven0226/qwen3vl-chartqa-demo) · [AWQ weights](https://huggingface.co/steven0226/qwen3vl-8b-chartqa-awq) · [Other model artifacts](#model-artifacts)
 
-Check this page's numbers offline (no GPU, weights, or dataset; the initial dependency install may need network access):
+**Interactive inference** runs separately in the [Colab notebook](space_static/demo_gradio_colab.ipynb) linked from the Space. Select an A100 40 GB runtime, set `HF_TOKEN` in Colab Secrets and grant the notebook access. Running all cells produces a temporary Gradio share URL.
+
+**Offline verification** needs Git, uv and Python 3.12. Run the commands below from the root of a full Git clone. The verifier checks tracked files and commit history. ZIP downloads lack this metadata, and shallow clones expose only part of the history. The initial dependency install may need network access. No GPU, weights or dataset are required.
 
 ```bash
 uv sync --frozen --python 3.12
 uv run --offline --no-sync python scripts/verify_claims.py
 uv run --offline --no-sync python -m unittest discover -s tests -v
 ```
+
+Expect the verifier to end with `PASS: … claim checks verified against machine-readable evidence` and the unit tests with `OK`. Accuracy is recomputed from stored correctness flags. [Verification scope](#scope-and-limitations) excludes rerunning inference.
 
 ---
 
@@ -49,7 +53,7 @@ flowchart TD
 
     subgraph ServeStage ["Phase 3: vLLM High-Concurrency Serving & Demo"]
         direction LR
-        Passed --> vLLM["vLLM A100 Serving Engine<br/>(Strict cache control · 123.2 tok/s)"] --> Demo(["Gradio / Space Demo<br/>(Colab A100 execution)"])
+        Passed --> vLLM["vLLM A100 Serving Engine<br/>(Strict cache control · 123.2 tok/s)"] --> Demo(["Static results on Spaces<br/>Interactive inference in Colab A100"])
     end
 
     TrainStage --> QuantStage --> ServeStage

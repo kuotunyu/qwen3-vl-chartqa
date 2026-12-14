@@ -20,15 +20,19 @@
 - **微調幾乎沒有帶來改善（+0.56 pp；human 子集 +0.16 pp）**：15,000 筆資料的 QLoRA 微調後，同一份 2,500 題為 84.68% → 85.24%。
 - LoRA／Merged 16-bit／AWQ／GGUF 四種權重都已公開；本頁表格的數字由 `scripts/verify_claims.py` 對照 `assets/` 內的結果檔核對，CI 每次都會執行。
 
-**連結**：[線上展示（Hugging Face Space，支援 Colab A100 一鍵啟動）](https://huggingface.co/spaces/steven0226/qwen3vl-chartqa-demo) · [AWQ 權重](https://huggingface.co/steven0226/qwen3vl-8b-chartqa-awq) · 其餘權重見 [模型產物](#模型產物)
+[靜態成果展示（Hugging Face Space）](https://huggingface.co/spaces/steven0226/qwen3vl-chartqa-demo) · [AWQ 權重](https://huggingface.co/steven0226/qwen3vl-8b-chartqa-awq) · [其他模型產物](#模型產物)
 
-離線核對本頁數字（不需 GPU、權重或資料集；首次安裝依賴可能需要網路）：
+**互動推論** 需另開展示頁中的 [Colab 筆記本](space_static/demo_gradio_colab.ipynb)，選擇 A100 40 GB 執行階段，並在 Colab Secrets 設定 `HF_TOKEN`、允許筆記本讀取。執行全部儲存格後會產生暫時的 Gradio 分享網址。
+
+**離線核對數字** 只需 Git、uv 和 Python 3.12，無須 GPU、權重或資料集。請從完整 Git clone 的根目錄執行下列指令。檢查器會讀取 Git 追蹤清單與歷史，下載 ZIP 缺少這些紀錄，淺層 clone 只能查到部分歷史。首次安裝依賴可能需要連線。
 
 ```bash
 uv sync --frozen --python 3.12
 uv run --offline --no-sync python scripts/verify_claims.py
 uv run --offline --no-sync python -m unittest discover -s tests -v
 ```
+
+核對成功時，檢查器最後一行為 `PASS: … claim checks verified against machine-readable evidence`，單元測試以 `OK` 結束。準確率由已保存的逐題正誤重算，[驗證範圍](#適用範圍與限制)不含重新推論。
 
 ---
 
@@ -49,7 +53,7 @@ flowchart TD
 
     subgraph ServeStage ["階段三：vLLM 高併發部署與展示 (vLLM Serving & Demo)"]
         direction LR
-        Passed --> vLLM["vLLM A100 Serving 引擎<br/>(快取嚴格隔離 · 123.2 tok/s)"] --> Demo(["Gradio / Space 互動展示<br/>(Colab A100 一鍵執行)"])
+        Passed --> vLLM["vLLM A100 Serving 引擎<br/>(快取嚴格隔離 · 123.2 tok/s)"] --> Demo(["Space 靜態成果展示<br/>互動推論另開 Colab A100"])
     end
 
     TrainStage --> QuantStage --> ServeStage
