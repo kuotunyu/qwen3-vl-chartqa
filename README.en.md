@@ -126,6 +126,21 @@ Paired evaluation on the complete 2,500-question ChartQA test set:
 | Augmented | 1,250 | 94.08% | 95.04% | +0.96 pp |
 | Overall | 2,500 | 84.68% | **85.24%** | **+0.56 pp** |
 
+### Which answers changed correctness?
+
+Fine-tuning produced just two more correct answers on human questions, yet 126 questions changed correctness. The table separates fixes from regressions.
+
+| Comparison | Split | Wrong to right | Right to wrong | Net correct |
+|---|---|---:|---:|---:|
+| LoRA | Human | 64 | 62 | +2 |
+| LoRA | Augmented | 19 | 7 | +12 |
+| LoRA | Overall | 83 | 69 | +14 |
+| AWQ | Human | 26 | 35 | -9 |
+| AWQ | Augmented | 2 | 11 | -9 |
+| AWQ | Overall | 28 | 46 | -18 |
+
+LoRA is compared with the model before fine-tuning using split, index and question hash. AWQ is compared with the merged 16-bit model using split and index only. The quantization files lack question hashes to independently verify order. Each comparison stands alone. Correctness flags cannot explain why an answer was wrong.
+
 ---
 
 ## Model artifacts
