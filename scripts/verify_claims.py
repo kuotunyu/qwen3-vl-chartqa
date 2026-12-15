@@ -258,6 +258,64 @@ def _per_item(f: Failures, rel: str, expect_query_hash: bool) -> dict:
     return doc
 
 
+def paired_changes(left, right, *, verify_hash):
+    """Pair only inside one experiment and one split."""
+    if not left or len(left) != len(right):
+        raise ValueError("unequal or empty samples")
+    gained = lost = 0
+    for idx, (a, b) in enumerate(zip(left, right, strict=True)):
+        if any(
+            type(x.get("idx")) is not int
+            or x["idx"] != idx
+            or type(x.get("correct")) is not bool
+            for x in (a, b)
+        ):
+            raise ValueError("invalid index or correctness flag")
+        if verify_hash and (
+            not re.fullmatch(r"[a-f0-9]{64}", a.get("query_sha256") or "")
+            or a["query_sha256"] != b.get("query_sha256")
+        ):
+            raise ValueError("question hash mismatch")
+        gained += int(not a["correct"] and b["correct"])
+        lost += int(a["correct"] and not b["correct"])
+    return gained, lost, gained - lost
+
+
+def check_paired_changes(f, docs):
+    rows = []
+    for label, old, new, hashed in (
+        ("LoRA", "baseline", "finetuned", True),
+        ("AWQ", "merged16", "awq", False),
+    ):
+        totals = [0, 0, 0]
+        for split in SPLITS:
+            try:
+                values = paired_changes(
+                    docs[old]["splits"][split]["items"],
+                    docs[new]["splits"][split]["items"],
+                    verify_hash=hashed,
+                )
+            except ValueError as exc:
+                f.check(False, f"{label}/{split} pairing", str(exc))
+                return
+            rows.append((label, split.title(), *values))
+            totals = [a + b for a, b in zip(totals, values, strict=True)]
+        rows.append((label, "Overall", *totals))
+    expected = [
+        f"| {label} | {split} | {gain} | {loss} | {net:+d} |"
+        for label, split, gain, loss, net in rows
+    ]
+    for name in ("README.md", "README.en.md"):
+        lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
+        actual = [
+            line
+            for line in lines
+            if line.startswith(("| LoRA | ", "| AWQ | "))
+            and re.match(r"^\| (LoRA|AWQ) \| (Human|Augmented|Overall) \|", line)
+        ]
+        f.check(actual == expected, f"{name}: paired outcome rows", str(expected))
+
+
 def check_per_item_evidence(f: Failures) -> dict[str, dict]:
     print("[2/5] per-item evidence recomputation")
     docs = {
@@ -555,6 +613,7 @@ def main() -> int:
     f = Failures(args.verbose)
     check_evidence_integrity(f)
     docs = check_per_item_evidence(f)
+    check_paired_changes(f, docs)
     check_readme_accuracy_tables(f, docs)
     check_readme_benchmark(f)
     check_publication_boundary(f)
