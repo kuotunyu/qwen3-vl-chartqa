@@ -92,10 +92,13 @@ def load_model(mode: str):
             from peft import PeftModel
 
             model = PeftModel.from_pretrained(model, adapter)
-            print(f"adapter 已掛載: {adapter}")
-        except Exception as e:
-            print(f"!! 掛不到 adapter（{adapter}）: {type(e).__name__}: {e}")
-            print("!! 先以未微調的 base model 執行；Phase 2 訓練推上 Hub 後重啟即可")
+        except Exception as exc:
+            raise SystemExit(
+                f"LoRA 轉接器載入失敗（{type(exc).__name__}），展示已停止。"
+                "請檢查 HF_USER、轉接器的存取權限與 PEFT 安裝。"
+                "若只需測試介面，請使用 --mode dummy。"
+            ) from None
+        print(f"adapter 已掛載: {adapter}")
     elif mode == "awq":
         repo = f"{user}/qwen3vl-8b-chartqa-awq"
         model = Qwen3VLForConditionalGeneration.from_pretrained(
