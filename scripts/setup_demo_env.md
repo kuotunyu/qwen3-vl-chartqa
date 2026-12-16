@@ -22,7 +22,7 @@ uv run --extra demo python -c "import torch; print(torch.cuda.is_available(), to
 
 | DEMO_MODE | 模型 | VRAM 估計 | 備註 |
 |---|---|---|---|
-| `lora_4bit`（預設） | `unsloth/Qwen3-VL-8B-Instruct-unsloth-bnb-4bit` + `<HF_USER>/qwen3vl-8b-chartqa-lora` | ~10GB | 與 Phase 2/3 同組合；adapter 不存在時自動退回 base 並警告 |
+| `lora_4bit`（預設） | `unsloth/Qwen3-VL-8B-Instruct-unsloth-bnb-4bit` + `<HF_USER>/qwen3vl-8b-chartqa-lora` | ~10GB | 與 Phase 2/3 同組合；LoRA 轉接器載入失敗時停止啟動，請檢查 HF_USER、存取權限與 PEFT 安裝 |
 | `awq` | `<HF_USER>/qwen3vl-8b-chartqa-awq` | ~10GB† | Phase 4 產物；transformers 載 compressed-tensors 屬實驗性，啟動時看 VRAM 實測 |
 | `merged16` | `<HF_USER>/qwen3vl-8b-chartqa-merged-16bit` | ~18GB+ | 24GB 卡邊緣，僅實驗 |
 | `dummy` | 無 | 0 | UI 管線測試，不需要 GPU |
