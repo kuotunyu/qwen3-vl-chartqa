@@ -313,7 +313,7 @@ def api_infer(
 
 demo = build_demo()
 demo.queue(default_concurrency_limit=1, max_size=SETTINGS.max_queue_size)
-app = gr.mount_gradio_app(api, demo, path="/", theme=theme, css=CSS)
+app = gr.mount_gradio_app(api, demo, path="/", theme=theme, css=CSS, run_history=False)
 
 
 if __name__ == "__main__":
