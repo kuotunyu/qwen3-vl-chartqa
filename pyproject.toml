@@ -41,10 +41,10 @@ demo = [
     "peft>=0.14",
     # compressed-tensors: DEMO_MODE=awq loads the llm-compressor W4A16 checkpoint
     "compressed-tensors>=0.9",
-    "gradio>=5.9",
+    "gradio>=6.34.0",
 ]
 space = [
-    "gradio==6.32.0",
+    "gradio==6.34.0",
     "huggingface-hub==1.23.0",
     "httpx==0.28.1",
     "pillow==13.0.0",

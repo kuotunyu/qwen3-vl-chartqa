@@ -216,7 +216,7 @@ def main() -> None:
     model, processor = load_model(args.mode)
     answer_fn = dummy_answer if model is None else build_answer_fn(model, processor)
     ui = build_ui(answer_fn, args.mode)
-    ui.launch(server_port=args.port, show_error=True)
+    ui.launch(server_port=args.port, show_error=True, run_history=False)
 
 
 if __name__ == "__main__":

@@ -53,4 +53,6 @@ class LocalDemoTests(unittest.TestCase):
         load.return_value.eval.assert_called_once_with()
         self.answer.assert_called_once_with(load.return_value, self.processor)
         self.ui.assert_called_once_with(self.answer.return_value, "lora_4bit")
-        self.ui.return_value.launch.assert_called_once()
+        self.ui.return_value.launch.assert_called_once_with(
+            server_port=7860, show_error=True, run_history=False
+        )
