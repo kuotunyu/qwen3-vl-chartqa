@@ -211,17 +211,63 @@ def check_evidence_integrity(f: Failures) -> None:
     attempts = {row["attempt_id"] for row in bench["rows"]}
     f.check(len(attempts) == 1, "all levels belong to one attempt", str(attempts))
 
-    sample_hashes = [
-        s["standardized_image_sha256"]
-        for level in manifest["levels"]
-        for s in level["samples"]
-        if "standardized_image_sha256" in s
-    ]
-    if sample_hashes:
+    check_workload_images(f, manifest)
+
+
+def check_workload_images(f: Failures, manifest: dict) -> None:
+    levels = manifest["levels"]
+    f.check(
+        len(levels) == 4
+        and {level["concurrency"] for level in levels} == {1, 4, 8, 16},
+        "four expected concurrency levels",
+    )
+    reference = None
+    for level in levels:
         f.check(
-            len(sample_hashes) == len(set(sample_hashes)),
-            "every standardized image hash in the workload is unique",
+            len(level["samples"]) == level["n_measured"] == level["n_warmup"] == 64,
+            "64 measured and warmup pairs per level",
         )
+        cohort = set()
+        for sample in level["samples"]:
+            split = sample.get("split")
+            index = sample.get("source_index")
+            query = sample.get("query_sha256")
+            base = sample.get("base_image_sha256")
+            if f.check(
+                split in ("human", "augmented")
+                and type(index) is int
+                and index >= 0
+                and all(
+                    isinstance(x, str) and re.fullmatch("[0-9a-f]{64}", x)
+                    for x in (query, base)
+                ),
+                "valid source identity",
+            ):
+                cohort.add((split, index, query, base))
+        f.check(
+            len({x[3] for x in cohort}) == 64
+            and len({x[:2] for x in cohort}) == 64
+            and sum(x[0] == "human" for x in cohort) == 32,
+            "64 distinct sources equally split",
+        )
+        if reference is None:
+            reference = cohort
+        else:
+            f.check(cohort == reference, "same source cohort across concurrency levels")
+    for field in ("image_sha256", "decoded_pixel_sha256"):
+        seen = set()
+        for level in levels:
+            for sample in level["samples"]:
+                for key in (field, "warm_" + field):
+                    digest = sample.get(key)
+                    if f.check(
+                        isinstance(digest, str)
+                        and bool(re.fullmatch("[0-9a-f]{64}", digest)),
+                        f"valid {key}",
+                        str(sample.get("sample_id")),
+                    ):
+                        seen.add(digest)
+        f.check(len(seen) == 512, f"512 distinct measured and warmup {field}")
 
 
 def _per_item(f: Failures, rel: str, expect_query_hash: bool) -> dict:
